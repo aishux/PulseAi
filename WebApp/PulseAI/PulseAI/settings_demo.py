@@ -9,12 +9,13 @@ import os
 os.environ.setdefault("DJANGO_SECRET_KEY", "local-demo-only-not-a-secret")
 
 from .settings import *  # noqa: E402, F403
-from .settings import BASE_DIR, MIDDLEWARE  # noqa: E402
+from .settings import BASE_DIR, MIDDLEWARE, TEMPLATES  # noqa: E402
 
 DEMO_MODE = True
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 CSRF_TRUSTED_ORIGINS = []
 MIDDLEWARE = [*MIDDLEWARE, "pulseaiapp.demo.DemoMiddleware"]
+TEMPLATES[0]["OPTIONS"]["context_processors"].append("pulseaiapp.demo.template_context")  # type: ignore[index]
 
 # A separate database file, so the demo never touches db.sqlite3. tmp/ is ignored by git.
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "tmp" / "demo.sqlite3"}}

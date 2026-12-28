@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from pulseaiapp.demo import demo_api, live_demo
 from pulseaiapp.views import (
     activityFeed,
     cases,
@@ -37,4 +38,6 @@ urlpatterns = [
     path('chat/', chat, name="chat"),
     path('cases/', cases, name="cases"),
     path('damageanalysis/', damageAnalysis, name="damageAnalysis"),
+    path('demo/', live_demo, name="liveDemo"),
+    path('demo/api/<str:action>/', demo_api, name="demoApi"),
 ]

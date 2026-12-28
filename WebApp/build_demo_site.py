@@ -42,9 +42,11 @@ def main() -> None:
     shutil.copytree(APP / "PulseAI", SITE / "PulseAI", ignore=SKIP)
     shutil.copytree(APP / "pulseaiapp", SITE / "pulseaiapp", ignore=SKIP)
     shutil.copytree(RULES / "pulserules", SITE / "PulseRules" / "pulserules", ignore=SKIP)
-    shutil.copytree(RULES / "rules", SITE / "PulseRules" / "rules")
+    for folder in ["rules", "examples", "antlr"]:  # antlr/generated is made by antlr/generate.py
+        shutil.copytree(RULES / folder, SITE / "PulseRules" / folder, ignore=SKIP)
     shutil.copy(APP / "run_demo.py", SITE)
     needed = [line for line in (APP / "requirements.txt").read_text().splitlines() if line.strip() != "gunicorn"]
+    needed += (RULES / "antlr" / "requirements.txt").read_text().splitlines()
     (SITE / "requirements.txt").write_text("\n".join(needed) + "\n")
     (SITE / "api").mkdir()
     (SITE / "api" / "index.py").write_text(INDEX)

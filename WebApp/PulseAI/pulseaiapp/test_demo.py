@@ -62,6 +62,29 @@ class DemoSiteTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "-c", code], cwd=PROJECT, env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_signal_shows_only_for_the_visitor_who_sent_it(self):
+        code = (
+            "from run_demo import prepare; prepare()\n"
+            "from django.test import Client\n"
+            "a, b = Client(headers={'host': '127.0.0.1'}), Client(headers={'host': '127.0.0.1'})\n"
+            "def send(c, action, body): return c.post(f'/demo/api/{action}/', body, content_type='application/json')\n"
+            "sensor = {'kind': 'sensor', 'form': {'place': 'Zacapa', 'reading': 900}}\n"
+            "assert send(a, 'signal', sensor).status_code == 200\n"
+            "assert b'Zacapa' in a.get('/activityfeed/').content\n"
+            "assert b'Zacapa' not in b.get('/activityfeed/').content\n"
+            "assert send(a, 'clear', {}).status_code == 200\n"
+            "assert b'Zacapa' not in a.get('/activityfeed/').content\n"
+            "bad = send(a, 'rules', {'rules': '', 'event': '['})\n"
+            "assert bad.status_code == 400 and 'not valid JSON' in bad.json()['error']\n"
+            "assert send(a, 'nothing', {}).status_code == 404 and a.get('/demo/api/clear/').status_code == 405\n"
+            "attack = {'kind': 'citizen', 'form': {'what': '<script>x()</script>'}}\n"
+            "assert send(a, 'signal', attack).status_code == 200\n"
+            "assert b'<script>x()' not in a.get('/cases/').content\n"
+        )
+        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "PulseAI.settings_demo"}
+        result = subprocess.run([sys.executable, "-c", code], cwd=PROJECT, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_the_normal_settings_do_not_turn_the_demo_on(self):
         text = (PROJECT / "PulseAI" / "settings.py").read_text(encoding="utf-8")
         self.assertNotIn("DEMO", text)

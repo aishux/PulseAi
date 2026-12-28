@@ -4,9 +4,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from pulserules.worker import TriageBoard, run_stream
-
 from pulserules import RuleEngine
+from pulserules.worker import TriageBoard, run_stream
 
 ROOT = Path(__file__).resolve().parent.parent
 

@@ -52,7 +52,9 @@ Alerts and cases were shown as text. Deciding what was urgent was left to the re
 - **Before:** the rules could only be shown in a terminal, because the website needs BigQuery to start.
 - **After:** the website runs with sample rows in place of BigQuery, on a laptop or at https://pulseai-demo.vercel.app.
   The levels and actions on its pages are computed by PulseRules on each load. Guide: `WebApp/DEMO.md`.
-- 8 tests in `pulseaiapp/test_demo.py`. Web app tests: 39 -> 47.
+- The Live demo page has a rule lab: it shows the words, the tree with the value of each part, the ANTLR comparison, the
+  checker and the decision for any rule a visitor types.
+- 9 tests in `pulseaiapp/test_demo.py` and 18 in `pulseaiapp/test_demo_lab.py`. Web app tests: 39 -> 66.
 
 ## Known limits
 

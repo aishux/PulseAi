@@ -68,6 +68,34 @@ Each function takes a Django request and returns a response. BigQuery tables nam
 Throws `ValueError` for any other table. `views.py` uses it only when the setting `DEMO_MODE` is true, which
 `settings.py` never sets.
 
+## demo_lab.py
+
+The work behind the Live Demo page. All four functions throw `BadInput` (a `ValueError` whose message is shown to the
+visitor) for input outside the limits written in the file.
+
+### `run_rules(source, event_text)`
+
+**requires**: nothing; any text is allowed.
+
+**effects**: runs lexer, parser, checker and engine in that order and stops at the first stage that finds a mistake.
+`stage` names it, or is "done". A level is returned only when every stage passed.
+
+### `allocate(need, stock)`
+
+**effects**: for every resource, sent + unmet = needed, and nearer stock is used before farther stock. The same steps as
+`Allocator.java`.
+
+### `run_workers(workers, events, broken)`
+
+**requires**: 1 <= workers <= 16 and 1 <= events <= 5000.
+
+**effects**: returns the totals of the real threads. `same` is true exactly when they equal a count made one by one.
+
+### `send_signal(kind, form, places_with_alerts)`
+
+**effects**: returns the steps of the signal in order. A signal that is filtered out ends before `web` and has
+`signal` = None, so it never appears on the website.
+
 ## Known gaps
 
 - `format_alert_text` throws `AttributeError` for valid JSON that is not an object, such as `[1]` or

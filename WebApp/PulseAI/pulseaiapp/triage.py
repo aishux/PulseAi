@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
@@ -41,12 +42,40 @@ class Triage:
     ignored: bool
     errors: tuple[str, ...]
 
+    def in_words(self) -> list[str]:
+        """The actions for people, e.g. `Send 2 ambulances`. The level is shown separately."""
+        return [text for action in self.actions if (text := action_text(action))]
+
     def summary(self) -> str:
         """One short line for display, e.g. `HIGH | dispatch(ambulances, 2); ...`."""
         if self.ignored:
             return "IGNORED | no response needed"
         head = self.level or "NO LEVEL"
         return head + (" | " + "; ".join(self.actions) if self.actions else "")
+
+
+_ACTION = re.compile(r"(\w+)\((.*)\)")
+_VERB = {"notify": "Tell", "request": "Start", "tag": "Tag"}
+
+
+def action_text(action: str) -> str:
+    """An action in plain words: "dispatch('ambulances', 2)" gives "Send 2 ambulances".
+
+    Returns "" for escalate, because the level is shown on its own.
+    """
+    match = _ACTION.fullmatch(action)
+    if match is None:
+        return action
+    name, args = match[1], [part.strip().strip("'").replace("_", " ") for part in match[2].split(",")]
+    if name == "escalate":
+        return ""
+    if name == "dispatch" and len(args) == 2:
+        return f"Send {args[1]} {args[0] if args[1] != '1' else args[0].removesuffix('s')}"
+    if name == "ignore":
+        return "No response needed"
+    if name in _VERB:
+        return f"{_VERB[name]} {args[0]}"
+    return action
 
 
 def find_rules_dir(explicit: Optional[str] = None) -> Optional[Path]:
@@ -151,6 +180,15 @@ def format_alert_text(row: Mapping[str, Any]) -> str:
     )
 
 
+def _alert_info(row: Mapping[str, Any]) -> dict[str, Any]:
+    """The alert's own fields for the page, or {} when the stored text is not a JSON object."""
+    try:
+        info = json.loads(row["alert_info_json"], strict=False)
+    except (TypeError, ValueError, KeyError, RecursionError):
+        return {}
+    return info if isinstance(info, dict) else {}
+
+
 def annotate_alert(row: Mapping[str, Any], engine: Any = None) -> dict[str, Any]:
     """Copy of an alert row with display text and its triage result."""
     out = dict(row)
@@ -160,6 +198,7 @@ def annotate_alert(row: Mapping[str, Any], engine: Any = None) -> dict[str, Any]
         text += f"\n PulseRules triage: {triage.summary()}\n"
     out["alert_info_json"] = text
     out["triage"] = triage
+    out["info"] = _alert_info(row)
     return out
 
 

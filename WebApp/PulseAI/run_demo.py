@@ -16,6 +16,7 @@ PAGES = {  # path: text that must be on the page
     "/activityfeed/": "PulseRules triage: CRITICAL",
     "/cases/": "case-demo-001",
     "/damageanalysis/": "overlay.svg",
+    "/demo/": "Send a signal",
 }
 
 
@@ -72,7 +73,7 @@ def main() -> int:
 
     from django.core.management import call_command
 
-    url = f"http://127.0.0.1:{args.port}/login/"
+    url = f"http://127.0.0.1:{args.port}/demo/"
     print(f"\n  Open  {url}\n  Login {USERNAME} / {PASSWORD}\n  Stop  Ctrl+C\n", flush=True)
     if not args.no_browser:
         threading.Timer(2, webbrowser.open, [url]).start()

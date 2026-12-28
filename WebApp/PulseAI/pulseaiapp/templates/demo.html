@@ -1,0 +1,121 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Live demo: PulseAI{% endblock %}
+{% block content %}
+<div class="tabs" role="tablist" aria-label="Parts of the demo">
+  <button role="tab" id="tab-pipeline" aria-controls="pipeline" aria-selected="true">Pipeline</button>
+  <button role="tab" id="tab-agents" aria-controls="agents" aria-selected="false" tabindex="-1">AI agents</button>
+  <button role="tab" id="tab-rules" aria-controls="rules" aria-selected="false" tabindex="-1">Rule lab</button>
+  <button role="tab" id="tab-allocation" aria-controls="allocation" aria-selected="false" tabindex="-1">Allocation</button>
+  <button role="tab" id="tab-workers" aria-controls="workers" aria-selected="false" tabindex="-1">Workers</button>
+  <button role="tab" id="tab-course" aria-controls="course" aria-selected="false" tabindex="-1">Course map</button>
+</div>
+
+<section id="pipeline" role="tabpanel" aria-labelledby="tab-pipeline">
+  <div class="stage" id="stage">
+    <div class="spot"><canvas id="world" aria-hidden="true"></canvas></div><div class="names" id="names"></div>
+    <div class="key"><span><i class="g"></i>Our own code</span><span><i></i>Came with the project, simulated here</span></div>
+    <div id="verdict" aria-live="polite"></div>
+    <div class="send">
+      <h1>Send a signal</h1>
+      <button class="btn go" id="story">Play the whole story</button>
+      <div class="pick kinds" role="group" aria-label="Kind of signal"><button aria-pressed="true" data-kind="sensor">Sensor</button><button aria-pressed="false" data-kind="tweet">Tweet</button><button aria-pressed="false" data-kind="citizen">Citizen</button><button aria-pressed="false" data-kind="satellite">Satellite</button></div>
+      <form data-form="sensor">
+        <label>Place<input name="place" value="Guatemala" maxlength="60"></label>
+        <label>Reading<input name="reading" type="number" step="any" min="0" value="548.7" required></label>
+        <p class="try">Normal is about 124. Try <button type="button" class="link" data-fill="reading" data-value="124">124</button><button type="button" class="link" data-fill="reading" data-value="260">260</button><button type="button" class="link" data-fill="reading" data-value="548.7">548.7</button></p>
+        <button class="btn">Send reading</button>
+      </form>
+      <form data-form="tweet" hidden>
+        <label>Tweet<textarea name="tweet" maxlength="280" required>A building has collapsed in Guatemala and people are trapped. We need a rescue crew now!</textarea></label>
+        <p class="try">Try <button type="button" class="link" data-fill="tweet" data-value="This traffic is a disaster, I will be late again.">a harmless one</button><button type="button" class="link" data-fill="tweet" data-value="Smoke everywhere at the central market, the fire is spreading and people are injured.">a fire</button><button type="button" class="link" data-fill="tweet" data-value="Streets near the river are flooded and the water level is still rising.">a flood</button></p>
+        <button class="btn">Send tweet</button>
+      </form>
+      <form data-form="citizen" hidden>
+        <label>Place<input name="place" value="Guatemala" maxlength="60"></label>
+        <label>What happened<textarea name="what" maxlength="300" required>The ceiling fell in our apartment. One person is unconscious and two are trapped.</textarea></label>
+        <div class="two"><label>Critical<input name="critical" type="number" min="0" max="99" value="2"></label><label>Injured<input name="injured" type="number" min="0" max="99" value="5"></label></div>
+        <div><label class="check"><input type="checkbox" name="fire"> There is a fire</label><label class="check"><input type="checkbox" name="photo" checked> Add the sample photo</label></div>
+        <button class="btn">Send report</button>
+      </form>
+      <form data-form="satellite" hidden>
+        <label>Place<input name="place" value="Guatemala" maxlength="60"></label>
+        <p class="try">A check starts only if the place already has alerts. Try <button type="button" class="link" data-fill="place" data-value="Paris">Paris</button></p>
+        <button class="btn">Send photos</button>
+      </form>
+      <p class="error" id="send-error" role="alert" hidden></p>
+      <p class="last">Your signals also appear in Activity Feed and Cases, only for you. <button class="link" id="clear">Clear them</button></p>
+    </div>
+    <div class="log" id="log">
+      <div class="track" id="track"></div>
+      <div class="now" id="now" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="agents" class="lab" role="tabpanel" aria-labelledby="tab-agents" hidden><div class="wrap">
+  <header><h2>Eight agents, each with one job</h2><p><span class="kind">Simulated</span>The live system uses Gemini. Here the replies are scripted, but the order of the agents is the real one. A report you finish here goes through the real rules.</p></header>
+  <div class="bench">
+    <div class="sheet talk">
+      <h3>Talk to the agents</h3>
+      <div class="says" id="says" aria-live="polite"></div>
+      <div class="pick" id="choices"></div>
+      <form id="say"><input aria-label="Your message" placeholder="Type a message" maxlength="300" autocomplete="off"><button class="btn">Send</button></form>
+    </div>
+    <div class="sheet"><h3>Who is working</h3>
+      <ul class="team">
+        <li><div class="who" data-agent="manager"><b>pulseai_manager_agent</b><span>Reads the message and picks the right agent</span></div>
+          <ul>
+            <li><div class="who" data-agent="case"><b>CitizenCaseRegister</b><span>Turns a call for help into a case</span></div>
+              <ul><li><div class="who" data-agent="info"><b>info_collector_agent</b><span>Asks the questions</span></div></li><li><div class="who" data-agent="summary"><b>case_summarizer_agent</b><span>Writes the summary and saves the case</span></div></li></ul></li>
+            <li><div class="who" data-agent="rescue"><b>rescue_live_detection_agent</b><span>Finds people in a photo</span></div></li>
+            <li><div class="who" data-agent="satellite"><b>satellite_damage_detection_agent</b><span>Runs its two helpers in order</span></div>
+              <ul><li><div class="who" data-agent="damage"><b>damage_detection_agent</b><span>Compares the photos</span></div></li><li><div class="who" data-agent="damagesum"><b>damage_summarizer_agent</b><span>Explains the result</span></div></li></ul></li>
+          </ul></li>
+      </ul>
+      <p class="file">ADK_Agent/pulseai_agent/agent.py</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="rules" class="lab" role="tabpanel" aria-labelledby="tab-rules" hidden><div class="wrap">
+  <header><h2>Change a rule and watch it decide</h2><p><span class="kind real">Real code</span>This is PulseRules, our little language. Edit anything, then run it.</p></header>
+  <div class="bench">
+    <div class="sheet">
+      <div class="pick" id="examples" role="group" aria-label="Examples"><button data-example="one">One rule</button><button data-example="limit">Limit 600</button><button data-example="maths">Arithmetic</button><button data-example="spelling">Wrong name</button><button data-example="grammar">Broken grammar</button><button data-example="all">All 13 rules</button></div>
+      <label for="source">Rules</label>
+      <div class="editor"><div class="nums" id="nums" aria-hidden="true"></div><textarea id="source" spellcheck="false" autocapitalize="off"></textarea></div>
+      <label>Event<textarea id="event" class="mono" rows="3" spellcheck="false"></textarea></label>
+      <button class="btn" id="run-rules">Run the rules</button>
+      <p class="file">PulseRules/pulserules/lexer.py, parser.py, checker.py, evaluator.py</p>
+    </div>
+    <div class="sheet"><ol class="stages" id="stages" aria-live="polite"></ol></div>
+  </div>
+</div></section>
+
+<section id="allocation" class="lab" role="tabpanel" aria-labelledby="tab-allocation" hidden><div class="wrap">
+  <header><h2>The nearest help goes first</h2><p><span class="kind copy">Python copy of our Java</span>Change what is needed, or what each place has. In every plan, sent + missing = needed.</p></header>
+  <div class="sheet"><div class="lanes" id="lanes"></div><div class="sum" id="plan-sum" aria-live="polite"></div>
+    <details><summary class="link">Change the stock and the distances</summary><div class="scroll"><table class="t" id="stock"></table></div></details>
+    <p class="file">CitizenCaseAnalysis/UDF_Utility/pulseaiudf/Allocator.java, AllocationPlan.java</p></div>
+</div></section>
+
+<section id="workers" class="lab" role="tabpanel" aria-labelledby="tab-workers" hidden><div class="wrap">
+  <header><h2>Many workers, one correct total</h2><p><span class="kind real">Real code</span>Threads take events from one queue and share one locked scoreboard. Then we count the same events one by one and compare.</p></header>
+  <div class="sheet">
+    <form class="runs" id="run-workers"><label>Workers<input name="workers" type="number" min="1" max="16" value="4" required></label><label>Events<input name="events" type="number" min="1" max="5000" value="1000" required></label><label class="check"><input type="checkbox" name="broken"> Add 5 broken events</label><button class="btn">Run the workers</button></form>
+    <canvas class="mosaic" id="mosaic" height="300" aria-hidden="true"></canvas>
+    <div id="worker-result" aria-live="polite" style="display:grid;gap:20px"><p class="hint">Each square is one event. Run the workers to fill them in.</p></div>
+    <p class="hint">Python threads take turns, so more workers prove safety here, not speed.</p>
+    <p class="file">PulseRules/pulserules/worker.py</p>
+  </div>
+</div></section>
+
+<section id="course" class="lab" role="tabpanel" aria-labelledby="tab-course" hidden><div class="wrap">
+  <header><h2>Where each course concept lives</h2><p>Every idea from Software Construction has an address in the code.</p></header>
+  <div class="sheet"><table class="t" id="course-table"></table></div>
+  <header style="margin-top:36px;margin-bottom:0"><h2 style="font-size:28px">What is not real here</h2><p>Kafka, Flink, Gemini, BigQuery, Cloud Storage and the satellite model are simulated, because the live versions need paid cloud accounts. The rules suggest actions. Nothing is sent to real responders.</p></header>
+</div></section>
+{% csrf_token %}
+{{ stock|json_script:"stock-data" }}{{ resources|json_script:"resource-data" }}{{ rules_text|json_script:"rules-data" }}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static "pulseaiapp/js/demo.js" %}" data-api="{% url "demoApi" "ACTION" %}" data-images="{% static "pulseaiapp/demo/" %}" data-feed="{% url "activityFeed" %}" data-cases="{% url "cases" %}" data-damage="{% url "damageAnalysis" %}" id="demo-script"></script>{% endblock %}
