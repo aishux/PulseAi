@@ -1,16 +1,18 @@
-from django.shortcuts import render
+from django.conf import settings
+from django.contrib import auth, messages
 from django.contrib.auth import authenticate
-from django.http import HttpResponseRedirect, JsonResponse
-from django.urls import reverse
-from django.contrib import auth
-from django.contrib import messages
-from .models import *
-from google.cloud import bigquery
 from django.contrib.auth.models import User
-import json
+from django.http import HttpResponseRedirect
+from django.shortcuts import render
+from django.urls import reverse
+from google.cloud import bigquery
 
+from .demo import DemoClient
+from .models import PulseAIAgent
+from .triage import annotate_alert, annotate_case
 
-bigquery_client = bigquery.Client()
+# DEMO_MODE is set only by settings_demo.py (see run_demo.py)
+bigquery_client = DemoClient() if getattr(settings, "DEMO_MODE", False) else bigquery.Client()
 
 
 def handleLogin(request):
@@ -24,7 +26,7 @@ def handleLogin(request):
             if request.user.is_authenticated:
                 messages.success(request, 'Logged in Successfully!')
                 return HttpResponseRedirect(reverse("mainpage"))
-        
+
         messages.error(request, 'Authentication Failed! Please check credentials')
     return render(request, "login.html")
 
@@ -72,52 +74,44 @@ def chat(request):
 
 def activityFeed(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job1 = bigquery_client.query(f'''
+    query_job1 = bigquery_client.query('''
         select * from `ConfluentData.emergency_triggers` order by summed_ts desc;
     ''')
 
-    data = query_job1.result()
-    data = [dict(r) for r in data]
-
-    for row in data:
-        alert_info_json = json.loads(row['alert_info_json'], strict=False)
-        if row["alert_origin"] == "TWEET_INC_ALERT":
-            row["alert_info_json"] = f"AI Provided analysis: \n {alert_info_json['ai_analysis']} \n\n Origin Tweet: {alert_info_json['original_tweet']} \n"
-        else:
-            row["alert_info_json"] = f"Sensor Location: {alert_info_json['event_location']} \n\n Distaster Index Reading: {alert_info_json['reading_value']} \n"
+    # Each row gets display text plus a PulseRules triage result (see triage.py).
+    data = [annotate_alert(dict(r)) for r in query_job1.result()]
 
     return render(request, "activity_feed.html", {"is_agent": is_agent, "alert_data": data})
 
+def _with_analysis(row):
+    """A new dict: the case row plus its analysis (or None) and triage. `row` is not changed."""
+    # the id is sent as a query parameter, so it is treated as a value and never as SQL
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[bigquery.ScalarQueryParameter("case_id", "STRING", row["case_id"])])
+    query_job = bigquery_client.query('''
+        select * from `ConfluentData.final_case_analysis_data` WHERE case_id=@case_id LIMIT 1;
+        ''', job_config=job_config)
+    found = [dict(r) for r in query_job.result()]
+    analysis = found[0]["case_analysis"] if found else None
+    return annotate_case({**row, "analysis": analysis})
+
+
 def cases(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job = bigquery_client.query(f'''
+    query_job = bigquery_client.query('''
         select * from `ConfluentData.citizen_raised_cases`;
     ''')
 
-    data1 = query_job.result()
-    data1 = [dict(r) for r in data1]
+    rows = [dict(r) for r in query_job.result()]
+    case_data = [_with_analysis(row) for row in rows]
 
-    for row in data1:
-        query_job = bigquery_client.query(f'''
-        select * from `ConfluentData.final_case_analysis_data` WHERE case_id="{row['case_id']}" LIMIT 1;
-        ''')
-
-        data2 = query_job.result()
-        data2 = [dict(r) for r in data2]
-        if len(data2) !=0:
-            data2 = dict(data2[0])
-            row["analysis"] = data2["case_analysis"]
-        else:
-            row["analysis"] = None
-
-    return render(request, "cases.html", {"is_agent": is_agent, "case_data":data1})
+    return render(request, "cases.html", {"is_agent": is_agent, "case_data": case_data})
 
 def damageAnalysis(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job = bigquery_client.query(f'''
+    query_job = bigquery_client.query('''
         select * from `PulseAIData.damage_anlaysis`;
     ''')
 
-    data = query_job.result()
-    data = [dict(r) for r in data]
+    data = [dict(r) for r in query_job.result()]
     return render(request, "damage_analysis.html", {"is_agent": is_agent, "damage_analysis_data": data})

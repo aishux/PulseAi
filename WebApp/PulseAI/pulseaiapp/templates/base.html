@@ -1,0 +1,38 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PulseAI{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{% static "pulseaiapp/images/mark.svg" %}">
+<link rel="preload" href="{% static "pulseaiapp/fonts/overpass.woff2" %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static "pulseaiapp/css/pulse.css" %}">
+</head>
+<body>
+<header class="top">
+  {% if demo_mode %}<div class="strip"><b>DEMO: sample data</b>, not real events. Sign in with demo / demo-pass.</div>{% endif %}
+  <div class="bar">
+    <a class="brand" href="{% url "mainpage" %}">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7.2" y="7.2" width="25.6" height="25.6" rx="4.5" transform="rotate(45 20 20)" fill="#FFC72C" stroke="#17231F" stroke-width="2.4"/><path d="M7.5 21h6l3-7 5 13 3.6-8.4 1.4 2.4h6" fill="none" stroke="#17231F" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>PulseAI</span></a>
+    {% with at=request.resolver_match.url_name %}
+    <nav aria-label="Main">
+      {% if demo_mode %}<a href="{% url "liveDemo" %}"{% if at == "liveDemo" %} aria-current="page"{% endif %}>Live demo</a>{% endif %}
+      {% if is_agent or demo_mode %}
+      <a href="{% url "activityFeed" %}"{% if at == "activityFeed" %} aria-current="page"{% endif %}>Activity Feed</a>
+      <a href="{% url "cases" %}"{% if at == "cases" %} aria-current="page"{% endif %}>Cases</a>
+      <a href="{% url "damageAnalysis" %}"{% if at == "damageAnalysis" %} aria-current="page"{% endif %}>Damage Analysis</a>
+      {% endif %}
+      {% if not demo_mode %}<a href="{% url "chat" %}"{% if at == "chat" %} aria-current="page"{% endif %}>Ask for help</a>{% endif %}
+      {% if request.user.is_authenticated %}<a href="{% url "logout" %}">Sign out</a>{% else %}<a href="{% url "login" %}"{% if at == "login" %} aria-current="page"{% endif %}>Sign in</a>{% endif %}
+    </nav>
+    {% endwith %}
+  </div>
+</header>
+{% if messages %}<div class="notes" role="status">{% for message in messages %}<p class="note {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+<main>{% block content %}{% endblock %}</main>
+{% block footer %}<footer class="foot"><div class="wrap"><p>PulseAI suggests what to send. A person decides. In an emergency, call your local emergency number.</p><a href="https://github.com/mrcarnot/PulseAi">Source code</a></div></footer>{% endblock %}
+<script type="module" src="{% static "pulseaiapp/js/site.js" %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
